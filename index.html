@@ -1,0 +1,2417 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>نظام إدارة الجيم</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Tajawal:wght@300;400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/dexie@3.2.2/dist/dexie.min.js"></script>
+  </head>
+  <body>
+    <!-- ======== LOGIN PAGE ======== -->
+    <div id="loginPage" class="page active">
+      <div class="login-box">
+        <div class="login-logo">
+          <span class="icon">🏋️</span>
+          <h1>نظام إدارة جيم <br /><span>H2R</span></h1>
+          <p>سجّل دخولك للمتابعة</p>
+        </div>
+
+        <div class="form-group">
+          <label>اختر الجنس (لتحديد القاعة)</label>
+          <div class="gender-select">
+            <button
+              class="gender-btn"
+              id="btnMale"
+              onclick="selectGender('male')"
+            >
+              <span class="gender-icon">👨</span>
+              مدرب رجال
+            </button>
+            <button
+              class="gender-btn"
+              id="btnFemale"
+              onclick="selectGender('female')"
+            >
+              <span class="gender-icon">👩</span>
+              مدربة سيدات
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>اسم المدرب</label>
+          <input
+            type="text"
+            id="trainerName"
+            class="form-control"
+            placeholder="أدخل اسمك"
+          />
+        </div>
+        <!-- <div class="form-group">
+          <label>رقم الموبايل</label>
+          <input
+            type="tel"
+            id="trainerPhone"
+            class="form-control"
+            placeholder="01xxxxxxxxx"
+            dir="ltr"
+          />
+        </div> -->
+        <div class="form-group">
+          <label>كلمة المرور</label>
+          <input
+            type="password"
+            id="trainerPass"
+            class="form-control"
+            placeholder="••••••••"
+          />
+        </div>
+
+        <button class="btn btn-gold" id="loginBtn" onclick="doLogin()">
+          تسجيل الدخول
+        </button>
+        <p
+          style="
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 11px;
+            margin-top: 14px;
+          "
+        ></p>
+      </div>
+    </div>
+
+    <!-- ======== MAIN APP PAGE ======== -->
+    <div id="appPage" class="page">
+      <!-- Topbar -->
+      <div class="topbar">
+        <div class="topbar-brand">
+          <span class="brand-icon">🏋️</span>
+          <h2 id="topbarTitle">نظام الجيم إدارة</h2>
+        </div>
+        <div class="topbar-info">
+          <div class="trainer-badge" id="trainerBadge">👤 مدرب</div>
+          <button class="btn btn-sm btn-outline" onclick="doLogout()">
+            🚪 خروج
+          </button>
+        </div>
+      </div>
+
+      <!-- Layout -->
+      <div class="app-layout">
+        <!-- Sidebar -->
+        <div class="sidebar">
+          <div
+            class="nav-item active"
+            id="nav-home"
+            onclick="showSection('home')"
+          >
+            <span class="nav-icon">🏠</span> الرئيسية
+          </div>
+          <div
+            class="nav-item"
+            id="nav-members"
+            onclick="showSection('members')"
+          >
+            <span class="nav-icon">👥</span> الأعضاء
+          </div>
+          <div class="nav-item" id="nav-add" onclick="showSection('add')">
+            <span class="nav-icon">➕</span> تسجيل عضو
+          </div>
+          <div
+            class="nav-item"
+            id="nav-attendance"
+            onclick="showSection('attendance')"
+          >
+            <span class="nav-icon">✅</span> الحضور والغياب
+          </div>
+          <div
+            class="nav-item"
+            id="nav-transactions"
+            onclick="showSection('transactions')"
+          >
+            <span class="nav-icon">💰</span> المعاملات
+          </div>
+          <div class="nav-item" id="nav-safe" onclick="showSection('safe')">
+            <span class="nav-icon">🔐</span> الخزنة
+          </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+          <!-- HOME -->
+          <div class="section active" id="section-home">
+            <div class="section-header">
+              <div class="section-title" id="homeTitle">لوحة التحكم</div>
+              <div
+                id="homeDateDisplay"
+                style="color: var(--text-dim); font-size: 13px"
+              ></div>
+            </div>
+            <div class="cards-grid" id="statsGrid"></div>
+            <div id="expiryAlertsContainer"></div>
+            <div class="table-wrapper" id="recentTable">
+              <div
+                class="table-toolbar"
+                style="border-bottom: none; padding-bottom: 8px"
+              >
+                <strong style="font-size: 14px"
+                  >⚠️ أعضاء منتهية اشتراكاتهم قريباً</strong
+                >
+              </div>
+              <div id="expiryTableBody"></div>
+            </div>
+          </div>
+
+          <!-- MEMBERS -->
+          <div class="section" id="section-members">
+            <div class="section-header">
+              <div class="section-title" id="membersTitle">قائمة الأعضاء</div>
+              <button class="btn btn-sm btn-gold" onclick="showSection('add')">
+                ➕ عضو جديد
+              </button>
+            </div>
+            <div class="table-wrapper">
+              <div class="table-toolbar">
+                <input
+                  type="text"
+                  class="search-box"
+                  id="memberSearch"
+                  placeholder="🔍 ابحث عن عضو..."
+                  oninput="filterMembers()"
+                />
+                <select
+                  class="form-control"
+                  style="width: auto; padding: 9px 14px; font-size: 13px"
+                  id="programFilter"
+                  onchange="filterMembers()"
+                >
+                  <option value="">كل البرامج</option>
+                </select>
+                <select
+                  class="form-control"
+                  style="width: auto; padding: 9px 14px; font-size: 13px"
+                  id="statusFilter"
+                  onchange="filterMembers()"
+                >
+                  <option value="">كل الحالات</option>
+                  <option value="active">نشط</option>
+                  <option value="expired">منتهي</option>
+                  <option value="near">قريب من الانتهاء</option>
+                </select>
+              </div>
+              <div class="table-scroll">
+                <table id="membersTable">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>الاسم</th>
+                      <th>الموبايل</th>
+                      <th>البرنامج</th>
+                      <th>المبلغ المدفوع / المتبقي</th>
+                      <th>تاريخ الانتهاء</th>
+                      <th>الحالة</th>
+                      <th>الحضور</th>
+                      <th>ملاحظات</th>
+                      <th>إجراءات</th>
+                    </tr>
+                  </thead>
+                  <tbody id="membersBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- ADD MEMBER -->
+          <div class="section" id="section-add">
+            <div class="section-header">
+              <div class="section-title" id="addTitle">تسجيل عضو جديد</div>
+            </div>
+
+            <div class="programs-list">
+              <div
+                style="
+                  font-size: 13px;
+                  font-weight: 700;
+                  color: var(--text-dim);
+                  margin-bottom: 12px;
+                "
+              >
+                💡 أسعار الاشتراكات المتاحة:
+              </div>
+              <div id="programsPreview"></div>
+            </div>
+
+            <div class="form-card">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>اسم العضو *</label>
+                  <input
+                    type="text"
+                    id="addName"
+                    class="form-control"
+                    placeholder="الاسم بالكامل"
+                  />
+                </div>
+                <div class="form-group">
+                  <label>رقم الموبايل</label>
+                  <input
+                    type="tel"
+                    id="addPhone"
+                    class="form-control"
+                    placeholder="01xxxxxxxxx"
+                    dir="ltr"
+                  />
+                </div>
+                <div class="form-group">
+                  <label>البرنامج *</label>
+                  <select
+                    id="addProgram"
+                    class="form-control"
+                    onchange="onProgramChange()"
+                  >
+                    <option value="">-- اختر البرنامج --</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>نوع الاشتراك *</label>
+                  <select
+                    id="addSubscription"
+                    class="form-control"
+                    onchange="onSubChange()"
+                  >
+                    <option value="">-- اختر الاشتراك --</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>المبلغ المدفوع (جنيه) *</label>
+                  <input
+                    type="number"
+                    id="addPaid"
+                    class="form-control"
+                    placeholder="0"
+                    dir="ltr"
+                  />
+                </div>
+                <div class="form-group">
+                  <label>تاريخ بداية الاشتراك *</label>
+                  <input
+                    type="date"
+                    id="addStartDate"
+                    class="form-control"
+                    dir="ltr"
+                  />
+                </div>
+                <div class="form-group full">
+                  <label>ملاحظات</label>
+                  <textarea
+                    id="addNotes"
+                    class="form-control"
+                    rows="3"
+                    placeholder="أي ملاحظات إضافية..."
+                  ></textarea>
+                </div>
+              </div>
+              <div style="display: flex; gap: 12px; flex-wrap: wrap">
+                <button
+                  class="btn btn-gold"
+                  style="width: auto; flex: 1; min-width: 150px"
+                  onclick="addMember()"
+                >
+                  ✅ تسجيل العضو
+                </button>
+                <button
+                  class="btn btn-outline"
+                  style="width: auto; flex: 1; min-width: 150px"
+                  onclick="clearAddForm()"
+                >
+                  🗑️ مسح البيانات
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ATTENDANCE -->
+          <div class="section" id="section-attendance">
+            <div class="section-header">
+              <div class="section-title">الحضور والغياب</div>
+              <div
+                id="attendDateDisplay"
+                style="color: var(--text-dim); font-size: 13px"
+              ></div>
+            </div>
+            <div class="form-card" style="margin-bottom: 20px">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>اختر العضو</label>
+                  <input
+                    id="attendMemberSearch"
+                    list="attendMembersList"
+                    class="form-control"
+                    placeholder="ابحث عن اسم العضو"
+                  />
+                  <datalist id="attendMembersList"></datalist>
+                </div>
+                <div class="form-group">
+                  <label>التاريخ</label>
+                  <input
+                    type="date"
+                    id="attendDate"
+                    class="form-control"
+                    dir="ltr"
+                  />
+                </div>
+              </div>
+              <div style="display: flex; gap: 12px">
+                <button
+                  class="btn btn-green"
+                  style="width: auto; flex: 1"
+                  onclick="registerAttendance('present')"
+                >
+                  ✅ تسجيل حضور
+                </button>
+                <button
+                  class="btn btn-red"
+                  style="width: auto; flex: 1"
+                  onclick="registerAttendance('absent')"
+                >
+                  ❌ تسجيل غياب
+                </button>
+              </div>
+            </div>
+            <div class="table-wrapper">
+              <div class="table-toolbar">
+                <strong style="font-size: 14px">📋 سجل الحضور اليوم</strong>
+              </div>
+              <div id="attendanceLog" style="padding: 12px"></div>
+            </div>
+          </div>
+
+          <!-- TRANSACTIONS -->
+          <div class="section" id="section-transactions">
+            <div class="section-header">
+              <div class="section-title">معاملات الأعضاء</div>
+            </div>
+            <div class="form-card" style="margin-bottom: 20px">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>العضو</label>
+                  <input
+                    id="transMemberSearch"
+                    list="transMembersList"
+                    class="form-control"
+                    placeholder="ابحث عن اسم العضو"
+                  />
+                  <datalist id="transMembersList"></datalist>
+                </div>
+                <div class="form-group">
+                  <label>نوع المعاملة</label>
+                  <select id="transType" class="form-control">
+                    <option value="زجاجة مياه">زجاجة مياه</option>
+                    <option value="مكمل غذائي">مكمل غذائي</option>
+                    <option value="ملابس رياضية">ملابس رياضية</option>
+                    <option value="أخرى">أخرى</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>المبلغ (جنيه)</label>
+                  <input
+                    type="number"
+                    id="transAmount"
+                    class="form-control"
+                    placeholder="0"
+                    dir="ltr"
+                  />
+                </div>
+                <div class="form-group">
+                  <label>ملاحظة</label>
+                  <input
+                    type="text"
+                    id="transNote"
+                    class="form-control"
+                    placeholder="تفاصيل إضافية"
+                  />
+                </div>
+              </div>
+              <button
+                class="btn btn-gold"
+                style="width: auto"
+                onclick="addTransaction()"
+              >
+                💳 تسجيل المعاملة
+              </button>
+            </div>
+            <div
+              id="transactionsList"
+              style="max-height: 400px; overflow-y: auto"
+            ></div>
+          </div>
+
+          <!-- SAFE -->
+          <div class="section" id="section-safe">
+            <div class="section-header">
+              <div class="section-title">الخزنة</div>
+            </div>
+            <div class="safe-balance">
+              <div class="safe-icon">🔐</div>
+              <div class="safe-balance-info">
+                <div class="label">إجمالي الخزنة</div>
+                <div class="amount" id="safeTotal">0 <span>جنيه</span></div>
+              </div>
+            </div>
+            <div class="form-card" style="margin-bottom: 20px">
+              <div
+                style="font-size: 14px; font-weight: 700; margin-bottom: 16px"
+              >
+                ➕ إضافة وارد للخزنة
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>المبلغ (جنيه)</label>
+                  <input
+                    type="number"
+                    id="safeAmount"
+                    class="form-control"
+                    placeholder="0"
+                    dir="ltr"
+                  />
+                </div>
+                <div class="form-group">
+                  <label>المصدر</label>
+                  <select id="safeSource" class="form-control">
+                    <option value="اشتراك عضو">اشتراك عضو</option>
+                    <option value="اشتراك حصه">اشتراك حصه</option>
+                    <option value="أخرى">أخرى</option>
+                  </select>
+                </div>
+                <div class="form-group full">
+                  <label>ملاحظة</label>
+                  <input
+                    type="text"
+                    id="safeNote"
+                    class="form-control"
+                    placeholder="تفاصيل..."
+                  />
+                </div>
+              </div>
+              <button
+                class="btn btn-gold"
+                style="width: auto"
+                onclick="addToSafe()"
+              >
+                💰 إضافة للخزنة
+              </button>
+              <button
+                class="btn btn-gold"
+                style="width: auto"
+                onclick="takeFromSafe()"
+              >
+                💰 صرف من الخزنة
+              </button>
+              <button
+                class="btn btn-gold"
+                style="width: auto"
+                onclick="clearSafe()"
+              >
+                تصفير الخزنه ❌
+              </button>
+            </div>
+            <div id="safeLog" style="max-height: 400px; overflow-y: auto"></div>
+          </div>
+        </div>
+        <!-- /content -->
+      </div>
+      <!-- /layout -->
+    </div>
+
+    <!-- ======== MEMBER DETAIL MODAL ======== -->
+    <div id="memberModal" class="modal-overlay" style="display: none">
+      <div class="modal-box">
+        <div class="modal-header">
+          <div class="modal-title" id="modalTitle">بيانات العضو</div>
+          <button class="close-btn" onclick="closeModal('memberModal')">
+            ✕
+          </button>
+        </div>
+        <div id="modalContent"></div>
+      </div>
+    </div>
+
+    <!-- ======== EDIT MEMBER MODAL ======== -->
+    <div id="editModal" class="modal-overlay" style="display: none">
+      <div class="modal-box">
+        <div class="modal-header">
+          <div class="modal-title">✏️ تعديل بيانات العضو</div>
+          <button class="close-btn" onclick="closeModal('editModal')">✕</button>
+        </div>
+        <div id="editContent"></div>
+      </div>
+    </div>
+
+    <!-- ======== CONFIRM DELETE MODAL ======== -->
+    <div id="deleteModal" class="modal-overlay" style="display: none">
+      <div class="modal-box" style="max-width: 380px">
+        <div class="modal-header">
+          <div class="modal-title" style="color: var(--red-light)">
+            ⚠️ تأكيد الحذف
+          </div>
+          <button class="close-btn" onclick="closeModal('deleteModal')">
+            ✕
+          </button>
+        </div>
+        <p style="color: var(--text-dim); margin-bottom: 24px; font-size: 14px">
+          هل أنت متأكد من حذف هذا العضو؟ لا يمكن التراجع عن هذا الإجراء.
+        </p>
+        <div style="display: flex; gap: 12px">
+          <button
+            class="btn btn-red"
+            id="confirmDeleteBtn"
+            onclick="confirmDelete()"
+          >
+            🗑️ نعم، احذف
+          </button>
+          <button class="btn btn-outline" onclick="closeModal('deleteModal')">
+            إلغاء
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== UPGRADE PROGRAM MODAL ======== -->
+    <div id="upgradeModal" class="modal-overlay" style="display: none">
+      <div class="modal-box" style="max-width: 450px">
+        <div class="modal-header">
+          <div class="modal-title" style="color: var(--gold)">
+            ⬆️ ترقية البرنامج
+          </div>
+          <button class="close-btn" onclick="closeModal('upgradeModal')">
+            ✕
+          </button>
+        </div>
+        <div id="upgradeContent"></div>
+      </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div class="toast-container" id="toastContainer"></div>
+    <script>
+      // ============================
+      // OFFLINE DATABASE (Dexie/IndexedDB)
+      // ============================
+      // مكتبة Dexie.js للتعامل مع IndexedDB بسهولة
+      const db = new Dexie("GymDatabase");
+
+      // تعريف الإصدار 1 (الهيكل القديم مع phone)
+      db.version(1).stores({
+        members: "id, name, gender, trainer_id, program, end_date, created_at",
+        attendance: "id, member_id, date, trainer_id, created_at",
+        transactions: "id, member_id, trainer_id, date, created_at",
+        safe: "id, trainer_id, date, created_at",
+        trainers: "id, phone, gender, created_at", // الإصدار القديم
+      });
+
+      // تعريف الإصدار 2 (الهيكل الجديد بدون phone، مع إضافة name)
+      db.version(2)
+        .stores({
+          members:
+            "id, name, gender, trainer_id, program, end_date, created_at",
+          attendance: "id, member_id, date, trainer_id, created_at",
+          transactions: "id, member_id, trainer_id, date, created_at",
+          safe: "id, trainer_id, date, created_at",
+          trainers: "id, name, gender, created_at", // الإصدار الجديد: أضفنا name وأزلنا phone
+        })
+        .upgrade(async (tx) => {
+          // تحديث البيانات القديمة: إضافة name من البيانات الموجودة (إذا كان موجوداً)
+          const trainers = await tx.table("trainers").toArray();
+          for (const trainer of trainers) {
+            // إذا كان هناك حقل name قديم أو نحتاج لاستخراج الاسم
+            if (!trainer.name && trainer.phone) {
+              // إذا كان الاسم غير موجود، نستخدم جزء من رقم الهاتف أو قيمة افتراضية
+              trainer.name = trainer.phone || `مدرب_${trainer.id}`;
+            }
+            // حذف حقل phone
+            delete trainer.phone;
+            await tx.table("trainers").put(trainer);
+          }
+        });
+
+      // ============================
+      // DATA & CONFIG
+      // ============================
+      const MALE_PASSWORD = "1234";
+      const FEMALE_PASSWORD = "4321";
+
+      const PROGRAMS = {
+        حديد: {
+          color: "#c9a84c",
+          subs: {
+            "15 حصة": { price: 180, days: 30 },
+            "26 حصة": { price: 250, days: 30 },
+            "ربع سنوي": { price: 700, days: 90 },
+            "نصف سنوي": { price: 1200, days: 180 },
+            سنوي: { price: 2000, days: 365 },
+          },
+        },
+        "حديد + كارديو + نظام غذائي + تخسيس أو نحافة": {
+          displayName: "حديد + كارديو + تخسيس",
+          color: "#e87fc0",
+          subs: {
+            "15 حصة": { price: 280, days: 30 },
+            "26 حصة": { price: 350, days: 30 },
+            "ربع سنوي": { price: 900, days: 90 },
+            "نصف سنوي": { price: 1500, days: 180 },
+            سنوي: { price: 2600, days: 365 },
+          },
+        },
+        "كلاسات (زومبا + إيروبيكس + شرقي)": {
+          displayName: "كلاسات (زومبا + إيروبيكس)",
+          color: "#5dade2",
+          subs: {
+            "12 حصة": { price: 180, days: 30 },
+          },
+        },
+      };
+
+      let currentGender = "";
+      let currentTrainer = {};
+      let memberToDelete = null;
+      let memberToUpgrade = null;
+
+      // ============================
+      // DATABASE HELPERS (IndexedDB)
+      // ============================
+
+      // جلب الأعضاء
+      // جلب الأعضاء مع عدد الحضور
+      async function getMembersWithAttendance() {
+        try {
+          const members = await db.members
+            .where("gender")
+            .equals(currentGender)
+            .reverse()
+            .sortBy("created_at");
+
+          // جلب عدد الحضور لكل عضو
+          const attendanceRecords = await getAttendance();
+
+          const membersWithAttendance = await Promise.all(
+            members.map(async (member) => {
+              const attendedCount = attendanceRecords.filter(
+                (a) => a.member_id === member.id && a.status === "present",
+              ).length;
+              return {
+                ...member,
+                attended_count: attendedCount,
+              };
+            }),
+          );
+
+          return membersWithAttendance;
+        } catch (error) {
+          console.error("Error fetching members:", error);
+          return [];
+        }
+      }
+
+      // جلب الأعضاء (الدالة القديمة مع تعديل)
+      async function getMembers() {
+        return await getMembersWithAttendance();
+      }
+
+      // حفظ عضو جديد
+      async function saveMember(memberData) {
+        const id =
+          "M_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
+        const newMember = {
+          ...memberData,
+          id,
+          trainer_id: currentTrainer.id,
+          gender: currentGender,
+          created_at: new Date().toISOString(),
+        };
+
+        await db.members.add(newMember);
+        return newMember;
+      }
+
+      // تحديث عضو
+      async function updateMember(id, updates) {
+        await db.members.update(id, updates);
+      }
+
+      // حذف عضو
+      async function deleteMember(id) {
+        await db.members.delete(id);
+        // حذف الحضور المرتبط بالعضو
+        await db.attendance.where("member_id").equals(id).delete();
+        // حذف المعاملات المرتبطة بالعضو
+        await db.transactions.where("member_id").equals(id).delete();
+      }
+
+      // جلب الحضور
+      async function getAttendance() {
+        try {
+          return await db.attendance
+            .where("trainer_id")
+            .equals(currentTrainer.id)
+            .reverse()
+            .sortBy("created_at");
+        } catch (error) {
+          console.error("Error fetching attendance:", error);
+          return [];
+        }
+      }
+
+      // حفظ الحضور
+      async function saveAttendanceRecord(record) {
+        const id =
+          "A_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
+        const newRecord = {
+          ...record,
+          id,
+          trainer_id: currentTrainer.id,
+          created_at: new Date().toISOString(),
+        };
+
+        await db.attendance.add(newRecord);
+        return newRecord;
+      }
+
+      // تحديث الحضور
+      async function updateAttendanceRecord(id, status) {
+        await db.attendance.update(id, { status });
+      }
+
+      // جلب المعاملات
+      async function getTransactions() {
+        try {
+          return await db.transactions
+            .where("trainer_id")
+            .equals(currentTrainer.id)
+            .reverse()
+            .sortBy("created_at");
+        } catch (error) {
+          console.error("Error fetching transactions:", error);
+          return [];
+        }
+      }
+
+      // حفظ معاملة
+      async function saveTransaction(transactionData) {
+        const id =
+          "T_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
+        const newTransaction = {
+          ...transactionData,
+          id,
+          trainer_id: currentTrainer.id,
+          created_at: new Date().toISOString(),
+        };
+
+        await db.transactions.add(newTransaction);
+        return newTransaction;
+      }
+
+      // جلب الخزنة
+      async function getSafe() {
+        try {
+          return await db.safe
+            .where("trainer_id")
+            .equals(currentTrainer.id)
+            .reverse()
+            .sortBy("created_at");
+        } catch (error) {
+          console.error("Error fetching safe:", error);
+          return [];
+        }
+      }
+
+      // حفظ في الخزنة
+      async function saveSafeEntry(entry) {
+        const id =
+          "S_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
+        const newEntry = {
+          ...entry,
+          id,
+          trainer_id: currentTrainer.id,
+          created_at: new Date().toISOString(),
+        };
+
+        await db.safe.add(newEntry);
+        return newEntry;
+      }
+
+      // ============================
+      // BACKUP & RESTORE (نسخ احتياطي)
+      // ============================
+
+      // تصدير كل البيانات
+      async function exportAllData() {
+        try {
+          const backup = {
+            members: await db.members.toArray(),
+            attendance: await db.attendance.toArray(),
+            transactions: await db.transactions.toArray(),
+            safe: await db.safe.toArray(),
+            trainers: await db.trainers.toArray(),
+            exportDate: new Date().toISOString(),
+            version: "1.0",
+          };
+
+          const blob = new Blob([JSON.stringify(backup, null, 2)], {
+            type: "application/json",
+          });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `gym-backup-${currentGender}-${new Date().toISOString().split("T")[0]}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+
+          showToast("✅ تم تصدير النسخة الاحتياطية بنجاح", "success");
+        } catch (error) {
+          console.error("Export error:", error);
+          showToast("❌ فشل في تصدير النسخة الاحتياطية", "error");
+        }
+      }
+
+      // استيراد البيانات
+      // استيراد البيانات
+      // استيراد البيانات
+      async function importAllData(file) {
+        if (!file) return;
+
+        try {
+          const reader = new FileReader();
+
+          reader.onload = async function (e) {
+            try {
+              const text = e.target.result;
+              const backup = JSON.parse(text);
+
+              if (!backup.version || !backup.members) {
+                throw new Error("ملف نسخ احتياطي غير صالح");
+              }
+
+              if (
+                !confirm("سيتم استبدال جميع البيانات الحالية. هل أنت متأكد؟")
+              ) {
+                return;
+              }
+
+              showToast("🔄 جاري استيراد البيانات...", "success");
+
+              // مسح البيانات القديمة وحفظ الجديدة
+              await db.transaction(
+                "rw",
+                db.members,
+                db.attendance,
+                db.transactions,
+                db.safe,
+                db.trainers,
+                async () => {
+                  // مسح كل البيانات القديمة أولاً
+                  await db.members
+                    .where("gender")
+                    .equals(currentGender)
+                    .delete();
+                  await db.attendance
+                    .where("trainer_id")
+                    .equals(currentTrainer.id)
+                    .delete();
+                  await db.transactions
+                    .where("trainer_id")
+                    .equals(currentTrainer.id)
+                    .delete();
+                  await db.safe
+                    .where("trainer_id")
+                    .equals(currentTrainer.id)
+                    .delete();
+
+                  // إضافة البيانات المستوردة مع تصفية التكرارات
+                  if (backup.members) {
+                    // تصفية الأعضاء حسب الجنس الحالي
+                    const filteredMembers = backup.members.filter(
+                      (m) => m.gender === currentGender,
+                    );
+
+                    // إزالة أي تكرار في الـ IDs
+                    const uniqueMembers = [];
+                    const seenIds = new Set();
+
+                    for (const member of filteredMembers) {
+                      if (!seenIds.has(member.id)) {
+                        seenIds.add(member.id);
+                        uniqueMembers.push(member);
+                      }
+                    }
+
+                    if (uniqueMembers.length > 0) {
+                      await db.members.bulkAdd(uniqueMembers);
+                    }
+                  }
+
+                  if (backup.attendance) {
+                    const filteredAttendance = backup.attendance.filter(
+                      (a) => a.trainer_id === currentTrainer.id,
+                    );
+                    const uniqueAttendance = [];
+                    const seenIds = new Set();
+
+                    for (const att of filteredAttendance) {
+                      if (!seenIds.has(att.id)) {
+                        seenIds.add(att.id);
+                        uniqueAttendance.push(att);
+                      }
+                    }
+
+                    if (uniqueAttendance.length > 0) {
+                      await db.attendance.bulkAdd(uniqueAttendance);
+                    }
+                  }
+
+                  if (backup.transactions) {
+                    const filteredTrans = backup.transactions.filter(
+                      (t) => t.trainer_id === currentTrainer.id,
+                    );
+                    const uniqueTrans = [];
+                    const seenIds = new Set();
+
+                    for (const trans of filteredTrans) {
+                      if (!seenIds.has(trans.id)) {
+                        seenIds.add(trans.id);
+                        uniqueTrans.push(trans);
+                      }
+                    }
+
+                    if (uniqueTrans.length > 0) {
+                      await db.transactions.bulkAdd(uniqueTrans);
+                    }
+                  }
+
+                  if (backup.safe) {
+                    const filteredSafe = backup.safe.filter(
+                      (s) => s.trainer_id === currentTrainer.id,
+                    );
+                    const uniqueSafe = [];
+                    const seenIds = new Set();
+
+                    for (const safe of filteredSafe) {
+                      if (!seenIds.has(safe.id)) {
+                        seenIds.add(safe.id);
+                        uniqueSafe.push(safe);
+                      }
+                    }
+
+                    if (uniqueSafe.length > 0) {
+                      await db.safe.bulkAdd(uniqueSafe);
+                    }
+                  }
+
+                  if (backup.trainers) {
+                    for (const trainer of backup.trainers) {
+                      const exists = await db.trainers.get(trainer.id);
+                      if (!exists) {
+                        await db.trainers.add(trainer);
+                      }
+                    }
+                  }
+                },
+              );
+
+              showToast("✅ تم استعادة النسخة الاحتياطية بنجاح", "success");
+              await refreshAll();
+            } catch (error) {
+              console.error("Parse error:", error);
+              showToast("❌ فشل في قراءة الملف: " + error.message, "error");
+            }
+          };
+
+          reader.onerror = function () {
+            showToast("❌ فشل في قراءة الملف", "error");
+          };
+
+          reader.readAsText(file);
+        } catch (error) {
+          console.error("Import error:", error);
+          showToast(
+            "❌ فشل في استعادة النسخة الاحتياطية: " + error.message,
+            "error",
+          );
+        }
+      }
+
+      // إضافة زر النسخ الاحتياطي للواجهة
+      function addBackupButtons() {
+        const topbar =
+          document.querySelector(".topbar-actions") ||
+          document.querySelector(".topbar");
+        if (topbar) {
+          // التحقق إذا كانت الأزرار موجودة بالفعل
+          if (document.getElementById("backupButtonsContainer")) {
+            return; // موجودة بالفعل، لا نضيف مرة أخرى
+          }
+
+          const backupDiv = document.createElement("div");
+          backupDiv.id = "backupButtonsContainer";
+          backupDiv.style.marginRight = "auto";
+          backupDiv.style.display = "flex";
+          backupDiv.style.gap = "10px";
+          backupDiv.innerHTML = `
+                        <button class="btn btn-sm btn-outline" onclick="exportAllData()" title="تصدير نسخة احتياطية">📥 تصدير</button>
+                        <label class="btn btn-sm btn-outline" style="cursor:pointer;" title="استيراد نسخة احتياطية">
+                          📤 استيراد
+                          <input type="file" accept=".json" style="display:none;" onchange="importAllData(this.files[0])">
+                        </label>
+                      `;
+          topbar.appendChild(backupDiv);
+        }
+      }
+
+      // ============================
+      // LOGIN
+      // ============================
+      function selectGender(g) {
+        currentGender = g;
+        document.getElementById("btnMale").className = "gender-btn";
+        document.getElementById("btnFemale").className = "gender-btn";
+        document.getElementById("loginBtn").className =
+          g === "male" ? "btn btn-gold" : "btn btn-female";
+        if (g === "male") {
+          document.getElementById("btnMale").classList.add("selected-male");
+        } else {
+          document.getElementById("btnFemale").classList.add("selected-female");
+        }
+      }
+
+      async function doLogin() {
+        const name = document.getElementById("trainerName").value.trim();
+        const pass = document.getElementById("trainerPass").value;
+
+        if (!currentGender) {
+          showToast("اختر جنس المدرب أولاً", "error");
+          return;
+        }
+        if (!name) {
+          showToast("أدخل اسم المدرب", "error");
+          return;
+        }
+
+        // التحقق من كلمة المرور
+        const expectedPass =
+          currentGender === "male" ? MALE_PASSWORD : FEMALE_PASSWORD;
+        if (pass !== expectedPass) {
+          showToast("كلمة المرور غير صحيحة", "error");
+          return;
+        }
+
+        // البحث عن المدرب في قاعدة البيانات المحلية باستخدام الاسم والجنس فقط
+        let trainer = await db.trainers
+          .where("name")
+          .equals(name)
+          .and((t) => t.gender === currentGender)
+          .first();
+
+        if (!trainer) {
+          // إنشاء مدرب جديد (بدون رقم هاتف)
+          const id = "TR_" + Date.now();
+          trainer = {
+            id,
+            name,
+            password: pass,
+            gender: currentGender,
+            created_at: new Date().toISOString(),
+          };
+          await db.trainers.add(trainer);
+        }
+
+        currentTrainer = trainer;
+        initApp();
+      }
+
+      function doLogout() {
+        currentTrainer = {};
+        currentGender = "";
+        document.getElementById("trainerName").value = "";
+        document.getElementById("trainerPass").value = "";
+        document.getElementById("btnMale").className = "gender-btn";
+        document.getElementById("btnFemale").className = "gender-btn";
+        showPage("loginPage");
+        document.querySelector("#loginPage").style.display = "flex";
+      }
+
+      // ============================
+      // APP INIT
+      // ============================
+      function initApp() {
+        const isFemale = currentGender === "female";
+        const genderLabel = isFemale ? "سيدات 👩" : "رجال 👨";
+
+        // Update UI labels
+        document.getElementById("topbarTitle").textContent =
+          `نظام الجيم - قاعة ${genderLabel}`;
+        document.getElementById("trainerBadge").className =
+          `trainer-badge ${currentGender}`;
+        document.getElementById("trainerBadge").textContent =
+          `${isFemale ? "👩" : "👨"} ${currentTrainer.name}`;
+        document.querySelector("#loginPage").style.display = "none";
+
+        // Nav active classes
+        document.querySelectorAll(".nav-item.active").forEach((n) => {
+          if (isFemale) n.classList.add("female");
+        });
+
+        // Section titles
+        ["homeTitle", "membersTitle", "addTitle"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.className = isFemale ? "section-title female" : "section-title";
+          }
+        });
+
+        // Date
+        const today = new Date().toLocaleDateString("ar-EG", {
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        });
+        document.getElementById("homeDateDisplay").textContent = today;
+        document.getElementById("attendDateDisplay").textContent = today;
+
+        // Set today's date in attendance
+        document.getElementById("attendDate").value = new Date()
+          .toISOString()
+          .split("T")[0];
+        document.getElementById("addStartDate").value = new Date()
+          .toISOString()
+          .split("T")[0];
+
+        // Populate programs
+        populateProgramOptions();
+        populateProgramsPreview();
+
+        // Add backup buttons
+        addBackupButtons();
+
+        showPage("appPage");
+        showSection("home");
+        refreshAll();
+      }
+
+      async function refreshAll() {
+        await renderHome();
+        await renderMembersTable();
+        await renderAttendanceLog();
+        await renderTransactions();
+        await renderSafe();
+        await populateMemberSelects();
+      }
+
+      // ============================
+      // PAGES & SECTIONS
+      // ============================
+      function showPage(id) {
+        document
+          .querySelectorAll(".page")
+          .forEach((p) => p.classList.remove("active"));
+        document.getElementById(id).classList.add("active");
+      }
+
+      async function showSection(id) {
+        document
+          .querySelectorAll(".section")
+          .forEach((s) => s.classList.remove("active"));
+        document.querySelectorAll(".nav-item").forEach((n) => {
+          n.classList.remove("active", "female");
+        });
+        document.getElementById("section-" + id).classList.add("active");
+        const navEl = document.getElementById("nav-" + id);
+        if (navEl) {
+          navEl.classList.add("active");
+          if (currentGender === "female") navEl.classList.add("female");
+        }
+
+        if (id === "home") await renderHome();
+        if (id === "members") await renderMembersTable();
+        if (id === "attendance") {
+          await renderAttendanceLog();
+          await populateMemberSelects();
+        }
+        if (id === "transactions") {
+          await renderTransactions();
+          await populateMemberSelects();
+        }
+        if (id === "safe") await renderSafe();
+      }
+
+      // ============================
+      // HOME DASHBOARD
+      // ============================
+      // ============================
+      // HOME DASHBOARD
+      // ============================
+      async function renderHome() {
+        const members = await getMembersWithAttendance();
+        const today = new Date().toISOString().split("T")[0];
+        const att = (await getAttendance()).filter(
+          (a) => a.date === today && a.status === "present",
+        );
+        const safe = await getSafe();
+        const safeTotal = safe.reduce((s, i) => s + (i.amount || 0), 0);
+
+        // تصنيف الأعضاء حسب حالة الحصص
+        const sessionExpired = members.filter((m) => {
+          const remaining = getRemainingSessions(m);
+          return remaining !== null && remaining <= 0;
+        });
+
+        const sessionNearExpiry = members.filter((m) => {
+          const remaining = getRemainingSessions(m);
+          return remaining !== null && remaining > 0 && remaining <= 3;
+        });
+
+        const timeExpired = members.filter((m) => getDaysLeft(m) <= 0);
+        const timeNearExpiry = members.filter((m) => {
+          const d = getDaysLeft(m);
+          return d > 0 && d <= 7;
+        });
+
+        const isFemale = currentGender === "female";
+        const accentClass = isFemale ? "female" : "";
+
+        document.getElementById("statsGrid").innerHTML = `
+    <div class="stat-card">
+      <div class="stat-icon">👥</div>
+      <div class="stat-value ${accentClass}">${members.length}</div>
+      <div class="stat-label">إجمالي الأعضاء</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div class="stat-value" style="color:var(--green-light)">${att.length}</div>
+      <div class="stat-label">حاضرون اليوم</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🎫</div>
+      <div class="stat-value" style="color:#f39c12">${sessionNearExpiry.length}</div>
+      <div class="stat-label">حصص قاربت على الانتهاء</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">❌</div>
+      <div class="stat-value" style="color:var(--red-light)">${sessionExpired.length}</div>
+      <div class="stat-label">انتهت حصصهم</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">💰</div>
+      <div class="stat-value ${accentClass}">${safeTotal.toLocaleString()}</div>
+      <div class="stat-label">رصيد الخزنة (جنيه)</div>
+    </div>
+  `;
+
+        // جدول التحذيرات (حصص + وقت)
+        const allWarnings = [
+          ...sessionExpired,
+          ...sessionNearExpiry,
+          ...timeExpired,
+          ...timeNearExpiry,
+        ].filter((m, i, a) => a.findIndex((x) => x.id === m.id) === i);
+
+        const body = document.getElementById("expiryTableBody");
+        if (allWarnings.length === 0) {
+          body.innerHTML =
+            '<div class="empty-state"><div class="empty-icon">✅</div><p>لا توجد اشتراكات منتهية أو قريبة من الانتهاء</p></div>';
+        } else {
+          body.innerHTML =
+            `<div style="padding:12px;">` +
+            allWarnings
+              .map((m) => {
+                const remainingSessions = getRemainingSessions(m);
+                const daysLeft = getDaysLeft(m);
+
+                let warningMessage = "";
+                if (remainingSessions !== null && remainingSessions <= 0) {
+                  warningMessage = `<span class="badge badge-red">انتهت الحصص</span>`;
+                } else if (
+                  remainingSessions !== null &&
+                  remainingSessions <= 3
+                ) {
+                  warningMessage = `<span class="badge badge-warn">${remainingSessions} حصص متبقية</span>`;
+                } else if (daysLeft <= 0) {
+                  warningMessage = `<span class="badge badge-red">منتهي الوقت</span>`;
+                } else if (daysLeft <= 7) {
+                  warningMessage = `<span class="badge badge-warn">${daysLeft} أيام متبقية</span>`;
+                }
+
+                const totalSessionsText = m.subscription.match(/\d+/)
+                  ? m.subscription.match(/\d+/)[0]
+                  : "∞";
+
+                return `<div class="attend-row">
+            <span><strong>${m.name}</strong></span>
+            <span>${getProgDisplayName(m.program)} - ${m.subscription}</span>
+            <span>حضر: ${m.attended_count || 0}/${totalSessionsText}</span>
+            ${warningMessage}
+            <button class="btn btn-sm btn-gold" onclick="openUpgradeModal('${m.id}')">🔄 تجديد</button>
+          </div>`;
+              })
+              .join("") +
+            `</div>`;
+        }
+      }
+      // ============================
+      // PROGRAMS
+      // ============================
+      function populateProgramOptions() {
+        const sel = document.getElementById("addProgram");
+        sel.innerHTML = '<option value="">-- اختر البرنامج --</option>';
+        Object.keys(PROGRAMS).forEach((p) => {
+          const opt = document.createElement("option");
+          opt.value = p;
+          opt.textContent = PROGRAMS[p].displayName || p;
+          sel.appendChild(opt);
+        });
+        const pf = document.getElementById("programFilter");
+        pf.innerHTML = '<option value="">كل البرامج</option>';
+        Object.keys(PROGRAMS).forEach((p) => {
+          const opt = document.createElement("option");
+          opt.value = p;
+          opt.textContent = PROGRAMS[p].displayName || p;
+          pf.appendChild(opt);
+        });
+      }
+
+      function populateProgramsPreview() {
+        const el = document.getElementById("programsPreview");
+        el.innerHTML = Object.keys(PROGRAMS)
+          .map((p) => {
+            const prog = PROGRAMS[p];
+            const name = prog.displayName || p;
+            const subsHtml = Object.entries(prog.subs)
+              .map(
+                ([k, v]) =>
+                  `<div class="program-item"><span class="program-name">${k}</span><span class="program-price">${v.price}</span></div>`,
+              )
+              .join("");
+            return `<div style="margin-bottom:12px;"><div style="font-size:13px;font-weight:800;color:${prog.color};margin-bottom:6px;">📌 ${name}</div>${subsHtml}</div>`;
+          })
+          .join('<hr class="separator">');
+      }
+
+      function onProgramChange() {
+        const prog = document.getElementById("addProgram").value;
+        const subSel = document.getElementById("addSubscription");
+        subSel.innerHTML = '<option value="">-- اختر الاشتراك --</option>';
+        if (prog && PROGRAMS[prog]) {
+          Object.entries(PROGRAMS[prog].subs).forEach(([k, v]) => {
+            const opt = document.createElement("option");
+            opt.value = k;
+            opt.textContent = `${k} - ${v.price} جنيه`;
+            subSel.appendChild(opt);
+          });
+        }
+      }
+
+      function onSubChange() {
+        const prog = document.getElementById("addProgram").value;
+        const sub = document.getElementById("addSubscription").value;
+        if (prog && sub && PROGRAMS[prog] && PROGRAMS[prog].subs[sub]) {
+          document.getElementById("addPaid").value =
+            PROGRAMS[prog].subs[sub].price;
+        }
+      }
+
+      function getProgDisplayName(p) {
+        return PROGRAMS[p] && PROGRAMS[p].displayName
+          ? PROGRAMS[p].displayName
+          : p || "-";
+      }
+
+      // ============================
+      // ADD MEMBER
+      // ============================
+      async function addMember() {
+        const name = document.getElementById("addName").value.trim();
+        const phone = document.getElementById("addPhone").value.trim();
+        const program = document.getElementById("addProgram").value;
+        const subscription = document.getElementById("addSubscription").value;
+        const paid = parseFloat(document.getElementById("addPaid").value) || 0;
+        const startDate = document.getElementById("addStartDate").value;
+        const notes = document.getElementById("addNotes").value.trim();
+
+        if (!name) {
+          showToast("أدخل اسم العضو", "error");
+          return;
+        }
+        if (!program) {
+          showToast("اختر البرنامج", "error");
+          return;
+        }
+        if (!subscription) {
+          showToast("اختر نوع الاشتراك", "error");
+          return;
+        }
+        if (!startDate) {
+          showToast("أدخل تاريخ بداية الاشتراك", "error");
+          return;
+        }
+        if (paid <= 0) {
+          showToast("أدخل المبلغ المدفوع", "error");
+          return;
+        }
+
+        try {
+          const members = await getMembers();
+          if (
+            members.some((m) => m.name.toLowerCase() === name.toLowerCase())
+          ) {
+            showToast("يوجد عضو بهذا الاسم بالفعل!", "error");
+            return;
+          }
+
+          const days = PROGRAMS[program].subs[subscription].days;
+          const endDate = addDays(startDate, days);
+          const remaining = paid - PROGRAMS[program].subs[subscription].price;
+
+          await saveMember({
+            name,
+            phone,
+            program,
+            subscription,
+            paid,
+            remaining,
+            start_date: startDate,
+            end_date: endDate,
+            notes,
+            added_by: currentTrainer.name,
+          });
+
+          showToast(`تم تسجيل العضو "${name}" بنجاح ✅`, "success");
+          clearAddForm();
+          await refreshAll();
+        } catch (error) {
+          console.error("Error adding member:", error);
+          showToast("حدث خطأ في حفظ العضو", "error");
+        }
+      }
+
+      function clearAddForm() {
+        ["addName", "addPhone", "addPaid", "addNotes"].forEach(
+          (id) => (document.getElementById(id).value = ""),
+        );
+        document.getElementById("addProgram").value = "";
+        document.getElementById("addSubscription").innerHTML =
+          '<option value="">-- اختر الاشتراك --</option>';
+        document.getElementById("addStartDate").value = new Date()
+          .toISOString()
+          .split("T")[0];
+      }
+
+      // ============================
+      // MEMBERS TABLE
+      // ============================
+      async function renderMembersTable(filtered) {
+        const members = filtered || (await getMembersWithAttendance());
+        const body = document.getElementById("membersBody");
+
+        if (members.length === 0) {
+          body.innerHTML =
+            '<tr><td colspan="11"><div class="empty-state"><div class="empty-icon">👥</div><p>لا يوجد أعضاء مسجلون</p></div></td></tr>';
+          return;
+        }
+
+        body.innerHTML = members
+          .map((m, i) => {
+            const daysLeft = getDaysLeft(m);
+            const remainingSessions = getRemainingSessions(m);
+            const sessionStatus = getSessionStatus(m);
+
+            let statusBadge = "";
+            let rowClass = "";
+
+            // تحديد الحالة (أولوية للحصص)
+            if (remainingSessions !== null && remainingSessions <= 0) {
+              statusBadge = '<span class="badge badge-red">انتهت الحصص</span>';
+              rowClass = "expiry-expired-row";
+            } else if (remainingSessions !== null && remainingSessions <= 3) {
+              statusBadge = `<span class="badge badge-warn">${remainingSessions} حصص متبقية</span>`;
+              rowClass = "expiry-warn-row";
+            } else if (daysLeft <= 0) {
+              statusBadge = '<span class="badge badge-red">منتهي الوقت</span>';
+              rowClass = "expiry-expired-row";
+            } else if (daysLeft <= 7) {
+              statusBadge = `<span class="badge badge-warn">${daysLeft} أيام</span>`;
+              rowClass = "expiry-warn-row";
+            } else if (remainingSessions !== null) {
+              statusBadge = `<span class="badge badge-green">${remainingSessions} حصة متبقية</span>`;
+            } else {
+              statusBadge = `<span class="badge badge-green">نشط (${daysLeft} يوم)</span>`;
+            }
+
+            const progName = getProgDisplayName(m.program);
+            const totalSessions = m.subscription.match(/\d+/)
+              ? m.subscription.match(/\d+/)[0]
+              : "غير محدود";
+
+            return `<tr class="${rowClass}">
+                    <td>${i + 1}</td>
+                    <td><strong>${m.name}</strong></td>
+                    <td dir="ltr">${m.phone || "-"}</td>
+                    <td><span class="badge badge-gold" style="font-size:10px;">${progName}</span><br><small style="color:var(--text-dim)">${m.subscription}</small></td>
+                    <td><strong style="color:var(--green-light)">${m.paid} ج / ${Math.abs(m.remaining ?? 0)}ج</strong></td>
+                    <td dir="ltr">${m.end_date || "-"}</td>
+                    <td>${statusBadge}</td>
+                    <td><span class="badge badge-blue">حضر ${m.attended_count || 0}/${totalSessions}</span></td>
+                    <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;">${m.notes || "-"}</td>
+                    <td>
+                      <div class="action-btns">
+                        <button class="icon-btn icon-btn-blue" onclick="openMemberModal('${m.id}')" title="عرض">👁️</button>
+                        <button class="icon-btn icon-btn-gold" onclick="openEditModal('${m.id}')" title="تعديل">✏️</button>
+                        <button class="icon-btn icon-btn-green" onclick="openUpgradeModal('${m.id}')" title="ترقية">⬆️</button>
+                        <button class="icon-btn icon-btn-red" onclick="openDeleteModal('${m.id}')" title="حذف">🗑️</button>
+                      </div>
+                    </td>
+                  </tr>`;
+          })
+          .join("");
+      }
+
+      async function filterMembers() {
+        const search = document
+          .getElementById("memberSearch")
+          .value.toLowerCase();
+        const progFilter = document.getElementById("programFilter").value;
+        const statusFilter = document.getElementById("statusFilter").value;
+
+        let members = await getMembers();
+
+        if (search) {
+          members = members.filter(
+            (m) =>
+              m.name.toLowerCase().includes(search) ||
+              (m.phone || "").includes(search),
+          );
+        }
+        if (progFilter)
+          members = members.filter((m) => m.program === progFilter);
+        if (statusFilter) {
+          members = members.filter((m) => {
+            const dl = getDaysLeft(m);
+            if (statusFilter === "active") return dl > 7;
+            if (statusFilter === "expired") return dl <= 0;
+            if (statusFilter === "near") return dl > 0 && dl <= 7;
+            return true;
+          });
+        }
+        await renderMembersTable(members);
+      }
+
+      // ============================
+      // MEMBER MODAL (VIEW)
+      // ============================
+      async function openMemberModal(id) {
+        const members = await getMembers();
+        const m = members.find((x) => x.id === id);
+        if (!m) return;
+
+        const att = (await getAttendance()).filter((a) => a.member_id === id);
+        const presentCount = att.filter((a) => a.status === "present").length;
+        const absentCount = att.filter((a) => a.status === "absent").length;
+        const trans = (await getTransactions()).filter(
+          (t) => t.member_id === id,
+        );
+        const transTotal = trans.reduce((s, t) => s + t.amount, 0);
+        const dl = getDaysLeft(m);
+
+        document.getElementById("modalTitle").textContent =
+          `📋 بيانات: ${m.name}`;
+        document.getElementById("modalContent").innerHTML = `
+                      <div class="info-grid">
+                        <div class="info-item"><div class="info-label">الاسم</div><div class="info-value">${m.name}</div></div>
+                        <div class="info-item"><div class="info-label">الموبايل</div><div class="info-value" dir="ltr">${m.phone || "-"}</div></div>
+                        <div class="info-item"><div class="info-label">البرنامج</div><div class="info-value">${getProgDisplayName(m.program)}</div></div>
+                        <div class="info-item"><div class="info-label">الاشتراك</div><div class="info-value">${m.subscription}</div></div>
+                        <div class="info-item"><div class="info-label">المبلغ المدفوع</div><div class="info-value" style="color:var(--green-light)">${m.paid} جنيه / ${
+                          m.remaining > 0
+                            ? `${m.remaining} باقي`
+                            : m.remaining < 0
+                              ? `${Math.abs(m.remaining)} باقيه`
+                              : `مدفوع بالكامل ✅`
+                        }</div></div>
+                        <div class="info-item"><div class="info-label">بداية الاشتراك</div><div class="info-value" dir="ltr">${m.start_date}</div></div>
+                        <div class="info-item"><div class="info-label">نهاية الاشتراك</div><div class="info-value" dir="ltr">${m.end_date}</div></div>
+                        <div class="info-item"><div class="info-label">الأيام المتبقية</div><div class="info-value" style="color:${dl <= 0 ? "var(--red-light)" : dl <= 7 ? "#f39c12" : "var(--green-light)"}">${dl <= 0 ? "منتهي" : dl + " يوم"}</div></div>
+                        <div class="info-item"><div class="info-label">عدد الحضور</div><div class="info-value" style="color:var(--green-light)">${presentCount} مرة</div></div>
+                        <div class="info-item"><div class="info-label">عدد الغياب</div><div class="info-value" style="color:var(--red-light)">${absentCount} مرة</div></div>
+                        <div class="info-item"><div class="info-label">إجمالي معاملاته</div><div class="info-value" style="color:var(--gold)">${transTotal} جنيه</div></div>
+                        <div class="info-item"><div class="info-label">مسجل بواسطة</div><div class="info-value">${m.added_by || "-"}</div></div>
+                      </div>
+                      ${m.notes ? `<div class="alert alert-warn" style="margin-bottom:0;">📝 ${m.notes}</div>` : ""}
+                      ${
+                        trans.length > 0
+                          ? `<hr class="separator"><div style="font-size:13px;font-weight:700;margin-bottom:10px;">💳 معاملاته:</div>` +
+                            trans
+                              .map(
+                                (t) =>
+                                  `<div class="attend-row"><span>${t.type}</span><span style="color:var(--text-dim);font-size:11px;">${t.date}</span><span class="trans-amount">${t.amount} ج</span></div>`,
+                              )
+                              .join("")
+                          : ""
+                      }
+                    `;
+        document.getElementById("memberModal").style.display = "flex";
+      }
+
+      // ============================
+      // EDIT MODAL
+      // ============================
+      async function openEditModal(id) {
+        const members = await getMembers();
+        const m = members.find((x) => x.id === id);
+        if (!m) return;
+
+        const progOptions = Object.keys(PROGRAMS)
+          .map(
+            (p) =>
+              `<option value="${p}" ${m.program === p ? "selected" : ""}>${PROGRAMS[p].displayName || p}</option>`,
+          )
+          .join("");
+        const subOptions = Object.entries(PROGRAMS[m.program]?.subs || {})
+          .map(
+            ([k, v]) =>
+              `<option value="${k}" ${m.subscription === k ? "selected" : ""}>${k} - ${v.price} جنيه</option>`,
+          )
+          .join("");
+
+        document.getElementById("editContent").innerHTML = `
+                      <div class="form-grid">
+                        <div class="form-group">
+                          <label>الاسم</label>
+                          <input type="text" id="editName" class="form-control" value="${m.name}">
+                        </div>
+                        <div class="form-group">
+                          <label>الموبايل</label>
+                          <input type="tel" id="editPhone" class="form-control" value="${m.phone || ""}" dir="ltr">
+                        </div>
+                        <div class="form-group">
+                          <label>البرنامج</label>
+                          <select id="editProgram" class="form-control" onchange="onEditProgChange('${id}')">
+                            ${progOptions}
+                          </select>
+                        </div>
+                        <div class="form-group">
+                          <label>الاشتراك</label>
+                          <select id="editSubscription" class="form-control">
+                            ${subOptions}
+                          </select>
+                        </div>
+                        <div class="form-group">
+                          <label>المبلغ المدفوع</label>
+                          <input type="number" id="editPaid" class="form-control" value="${m.paid}" dir="ltr">
+                        </div>
+                        <div class="form-group">
+                          <label>تاريخ البداية</label>
+                          <input type="date" id="editStart" class="form-control" value="${m.start_date}" dir="ltr">
+                        </div>
+                        <div class="form-group full">
+                          <label>ملاحظات</label>
+                          <textarea id="editNotes" class="form-control" rows="3">${m.notes || ""}</textarea>
+                        </div>
+                      </div>
+                      <div style="display:flex;gap:12px;">
+                        <button class="btn btn-gold" style="width:auto;flex:1;" onclick="saveEdit('${id}')">💾 حفظ التعديلات</button>
+                        <button class="btn btn-outline" style="width:auto;flex:1;" onclick="closeModal('editModal')">إلغاء</button>
+                      </div>
+                    `;
+        document.getElementById("editModal").style.display = "flex";
+      }
+
+      function onEditProgChange(id) {
+        const prog = document.getElementById("editProgram").value;
+        const subSel = document.getElementById("editSubscription");
+        subSel.innerHTML = Object.entries(PROGRAMS[prog]?.subs || {})
+          .map(
+            ([k, v]) => `<option value="${k}">${k} - ${v.price} جنيه</option>`,
+          )
+          .join("");
+      }
+
+      async function saveEdit(id) {
+        const name = document.getElementById("editName").value.trim();
+        const phone = document.getElementById("editPhone").value.trim();
+        const program = document.getElementById("editProgram").value;
+        const subscription = document.getElementById("editSubscription").value;
+        const paid = parseFloat(document.getElementById("editPaid").value) || 0;
+        const startDate = document.getElementById("editStart").value;
+        const notes = document.getElementById("editNotes").value.trim();
+
+        if (!name) {
+          showToast("أدخل الاسم", "error");
+          return;
+        }
+
+        try {
+          const members = await getMembers();
+          if (
+            members.some(
+              (m) => m.id !== id && m.name.toLowerCase() === name.toLowerCase(),
+            )
+          ) {
+            showToast("يوجد عضو بهذا الاسم بالفعل!", "error");
+            return;
+          }
+
+          const days = PROGRAMS[program]?.subs[subscription]?.days || 0;
+          const endDate = days
+            ? addDays(startDate, days)
+            : members.find((m) => m.id === id)?.end_date;
+          const remaining = paid - PROGRAMS[program].subs[subscription].price;
+
+          await updateMember(id, {
+            name,
+            phone,
+            program,
+            subscription,
+            paid,
+            remaining,
+            start_date: startDate,
+            end_date: endDate,
+            notes,
+          });
+
+          closeModal("editModal");
+          showToast("تم تعديل البيانات بنجاح ✅", "success");
+          await refreshAll();
+        } catch (error) {
+          console.error("Error updating member:", error);
+          showToast("حدث خطأ في تعديل البيانات", "error");
+        }
+      }
+
+      // ============================
+      // DELETE
+      // ============================
+      function openDeleteModal(id) {
+        memberToDelete = id;
+        document.getElementById("deleteModal").style.display = "flex";
+      }
+
+      async function confirmDelete() {
+        if (!memberToDelete) return;
+
+        try {
+          await deleteMember(memberToDelete);
+          closeModal("deleteModal");
+          memberToDelete = null;
+          showToast("تم حذف العضو بنجاح", "success");
+          await refreshAll();
+        } catch (error) {
+          console.error("Error deleting member:", error);
+          showToast("حدث خطأ في حذف العضو", "error");
+        }
+      }
+
+      // ============================
+      // UPGRADE / RENEW PROGRAM
+      // ============================
+      async function openUpgradeModal(id) {
+        memberToUpgrade = id;
+        const members = await getMembers();
+        const m = members.find((x) => x.id === id);
+        if (!m) return;
+
+        const progOptions = Object.keys(PROGRAMS)
+          .map(
+            (p) =>
+              `<option value="${p}" ${m.program === p ? "selected" : ""}>${PROGRAMS[p].displayName || p}</option>`,
+          )
+          .join("");
+        const subOptions = Object.entries(PROGRAMS[m.program]?.subs || {})
+          .map(
+            ([k, v]) => `<option value="${k}">${k} - ${v.price} جنيه</option>`,
+          )
+          .join("");
+
+        document.getElementById("upgradeContent").innerHTML = `
+                      <p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;">تجديد أو ترقية اشتراك: <strong>${m.name}</strong></p>
+                      <div class="form-grid">
+                        <div class="form-group">
+                          <label>البرنامج الجديد</label>
+                          <select id="upgProgram" class="form-control" onchange="onUpgradeProgChange()">
+                            ${progOptions}
+                          </select>
+                        </div>
+                        <div class="form-group">
+                          <label>الاشتراك الجديد</label>
+                          <select id="upgSub" class="form-control">
+                            ${subOptions}
+                          </select>
+                        </div>
+                        <div class="form-group">
+                          <label>المبلغ المدفوع</label>
+                          <input type="number" id="upgPaid" class="form-control" placeholder="0" dir="ltr">
+                        </div>
+                        <div class="form-group">
+                          <label>تاريخ البداية الجديد</label>
+                          <input type="date" id="upgStart" class="form-control" value="${new Date().toISOString().split("T")[0]}" dir="ltr">
+                        </div>
+                        <div class="form-group full" style="display:flex;align-items:center;gap:10px;">
+                          <input type="checkbox" id="addToSafeChk" style="width:18px;height:18px;cursor:pointer;">
+                          <label style="color:var(--text);cursor:pointer;" for="addToSafeChk">إضافة المبلغ للخزنة تلقائياً</label>
+                        </div>
+                      </div>
+                      <div style="display:flex;gap:12px;">
+                        <button class="btn btn-gold" style="width:auto;flex:1;" onclick="saveUpgrade()">⬆️ تجديد الاشتراك</button>
+                        <button class="btn btn-outline" style="width:auto;flex:1;" onclick="closeModal('upgradeModal')">إلغاء</button>
+                      </div>
+                    `;
+        document.getElementById("upgradeModal").style.display = "flex";
+      }
+
+      function onUpgradeProgChange() {
+        const prog = document.getElementById("upgProgram").value;
+        const subSel = document.getElementById("upgSub");
+        subSel.innerHTML = Object.entries(PROGRAMS[prog]?.subs || {})
+          .map(
+            ([k, v]) => `<option value="${k}">${k} - ${v.price} جنيه</option>`,
+          )
+          .join("");
+      }
+
+      async function saveUpgrade() {
+        const prog = document.getElementById("upgProgram").value;
+        const sub = document.getElementById("upgSub").value;
+        const paid = parseFloat(document.getElementById("upgPaid").value) || 0;
+        const startDate = document.getElementById("upgStart").value;
+        const addToSafeCheck = document.getElementById("addToSafeChk").checked;
+
+        if (!prog || !sub) {
+          showToast("اختر البرنامج والاشتراك", "error");
+          return;
+        }
+        if (!startDate) {
+          showToast("أدخل تاريخ البداية", "error");
+          return;
+        }
+        if (paid <= 0) {
+          showToast("أدخل المبلغ المدفوع", "error");
+          return;
+        }
+
+        try {
+          const members = await getMembers();
+          const member = members.find((m) => m.id === memberToUpgrade);
+          if (!member) return;
+
+          const days = PROGRAMS[prog].subs[sub].days;
+          const endDate = addDays(startDate, days);
+          const remaining = paid - PROGRAMS[prog].subs[sub].price;
+
+          await updateMember(memberToUpgrade, {
+            program: prog,
+            subscription: sub,
+            paid,
+            remaining,
+            start_date: startDate,
+            end_date: endDate,
+          });
+
+          if (addToSafeCheck && paid > 0) {
+            await saveSafeEntry({
+              amount: paid,
+              source: "اشتراك عضو",
+              note: `تجديد: ${member.name}`,
+              date: new Date().toISOString().split("T")[0],
+              added_by: currentTrainer.name,
+            });
+          }
+
+          closeModal("upgradeModal");
+          memberToUpgrade = null;
+          showToast("تم تجديد الاشتراك بنجاح ✅", "success");
+          await refreshAll();
+        } catch (error) {
+          console.error("Error upgrading member:", error);
+          showToast("حدث خطأ في تجديد الاشتراك", "error");
+        }
+      }
+
+      // ============================
+      // ATTENDANCE
+      // ============================
+      async function populateMemberSelects() {
+        const members = await getMembers();
+
+        const attendList = document.getElementById("attendMembersList");
+        const transList = document.getElementById("transMembersList");
+
+        if (attendList) {
+          attendList.innerHTML = members
+            .map((m) => `<option value="${m.name}" data-id="${m.id}"></option>`)
+            .join("");
+        }
+
+        if (transList) {
+          transList.innerHTML = members
+            .map((m) => `<option value="${m.name}" data-id="${m.id}"></option>`)
+            .join("");
+        }
+      }
+
+      async function findMemberByName(name) {
+        const normalized = name.trim().toLowerCase();
+        const members = await getMembers();
+        return members.find((m) => m.name.trim().toLowerCase() === normalized);
+      }
+
+      async function registerAttendance(status) {
+        const memberNameInput =
+          document.getElementById("attendMemberSearch").value;
+        const member = await findMemberByName(memberNameInput);
+        const memberId = member?.id;
+        const date = document.getElementById("attendDate").value;
+
+        if (!memberId) {
+          showToast("اكتب اسم عضو صحيح", "error");
+          return;
+        }
+
+        if (!date) {
+          showToast("اختر التاريخ", "error");
+          return;
+        }
+
+        try {
+          const att = await getAttendance();
+          const existing = att.find(
+            (a) => a.member_id === memberId && a.date === date,
+          );
+
+          if (existing) {
+            await updateAttendanceRecord(existing.id, status);
+          } else {
+            await saveAttendanceRecord({
+              member_id: memberId,
+              member_name: member.name,
+              date,
+              status,
+              marked_by: currentTrainer.name,
+            });
+          }
+
+          showToast(
+            `تم تسجيل ${status === "present" ? "الحضور" : "الغياب"} لـ ${member.name}`,
+            "success",
+          );
+
+          document.getElementById("attendMemberSearch").value = "";
+          await renderAttendanceLog();
+          await refreshAll(); // تحديث جميع البيانات
+        } catch (error) {
+          console.error("Error registering attendance:", error);
+          showToast("حدث خطأ في تسجيل الحضور", "error");
+        }
+      }
+
+      async function renderAttendanceLog() {
+        const today =
+          document.getElementById("attendDate")?.value ||
+          new Date().toISOString().split("T")[0];
+        const att = (await getAttendance()).filter((a) => a.date === today);
+        const el = document.getElementById("attendanceLog");
+        if (!el) return;
+
+        if (att.length === 0) {
+          el.innerHTML =
+            '<div class="empty-state"><div class="empty-icon">📋</div><p>لا يوجد سجل حضور لهذا اليوم</p></div>';
+          return;
+        }
+
+        el.innerHTML = att
+          .map(
+            (a) => `
+                      <div class="attend-row">
+                        <span>${a.status === "present" ? '<span class="present-dot"></span>' : '<span class="absent-dot"></span>'} <strong>${a.member_name}</strong></span>
+                        <span class="badge ${a.status === "present" ? "badge-green" : "badge-red"}">${a.status === "present" ? "✅ حاضر" : "❌ غائب"}</span>
+                      </div>
+                    `,
+          )
+          .join("");
+      }
+
+      // ============================
+      // TRANSACTIONS
+      // ============================
+      async function addTransaction() {
+        const memberNameInput =
+          document.getElementById("transMemberSearch").value;
+        const member = await findMemberByName(memberNameInput);
+        const memberId = member?.id;
+
+        const type = document.getElementById("transType").value;
+        const amount =
+          parseFloat(document.getElementById("transAmount").value) || 0;
+        const note = document.getElementById("transNote").value.trim();
+
+        if (!memberId) {
+          showToast("اكتب اسم عضو صحيح", "error");
+          return;
+        }
+
+        if (amount <= 0) {
+          showToast("أدخل المبلغ", "error");
+          return;
+        }
+
+        const today = new Date().toISOString().split("T")[0];
+
+        try {
+          await saveTransaction({
+            member_id: memberId,
+            member_name: member.name,
+            type,
+            amount,
+            note,
+            date: today,
+            created_by: currentTrainer.name,
+          });
+
+          await saveSafeEntry({
+            amount,
+            source: "معاملة عضو",
+            note: `${member.name} - ${type}${note ? " | " + note : ""}`,
+            date: today,
+            added_by: currentTrainer.name,
+          });
+
+          document.getElementById("transMemberSearch").value = "";
+          document.getElementById("transAmount").value = "";
+          document.getElementById("transNote").value = "";
+
+          showToast("تم تسجيل المعاملة وإضافتها للخزنة ✅", "success");
+          await renderTransactions();
+          await renderSafe();
+        } catch (error) {
+          console.error("Error adding transaction:", error);
+          showToast("حدث خطأ في تسجيل المعاملة", "error");
+        }
+      }
+
+      async function renderTransactions() {
+        const trans = await getTransactions();
+        const el = document.getElementById("transactionsList");
+        if (!el) return;
+
+        if (trans.length === 0) {
+          el.innerHTML =
+            '<div class="empty-state"><div class="empty-icon">💳</div><p>لا توجد معاملات مسجلة</p></div>';
+          return;
+        }
+
+        el.innerHTML = trans
+          .map(
+            (t) => `
+                      <div class="trans-item">
+                        <div class="trans-info">
+                          <div class="trans-name">${t.member_name} - ${t.type}</div>
+                          <div class="trans-date">${t.date} | بواسطة: ${t.created_by || "-"} ${t.note ? "| " + t.note : ""}</div>
+                        </div>
+                        <div class="trans-amount">${t.amount} ج</div>
+                      </div>
+                    `,
+          )
+          .join("");
+      }
+
+      // ============================
+      // SAFE
+      // ============================
+      async function addToSafe() {
+        const amount =
+          parseFloat(document.getElementById("safeAmount").value) || 0;
+        const source = document.getElementById("safeSource").value;
+        const note = document.getElementById("safeNote").value.trim();
+
+        if (amount <= 0) {
+          showToast("أدخل المبلغ", "error");
+          return;
+        }
+
+        try {
+          await saveSafeEntry({
+            amount,
+            source,
+            note,
+            date: new Date().toISOString().split("T")[0],
+            added_by: currentTrainer.name,
+          });
+
+          document.getElementById("safeAmount").value = "";
+          document.getElementById("safeNote").value = "";
+          showToast("تم إضافة المبلغ للخزنة ✅", "success");
+          await renderSafe();
+        } catch (error) {
+          console.error("Error adding to safe:", error);
+          showToast("حدث خطأ في إضافة المبلغ", "error");
+        }
+      }
+
+      async function takeFromSafe() {
+        const amount =
+          parseFloat(document.getElementById("safeAmount").value) || 0;
+        const source = document.getElementById("safeSource").value;
+        const note = document.getElementById("safeNote").value.trim();
+
+        if (amount <= 0) {
+          showToast("أدخل المبلغ المسحوب", "error");
+          return;
+        }
+
+        try {
+          const safe = await getSafe();
+          const currentTotal = safe.reduce((sum, item) => sum + item.amount, 0);
+
+          await saveSafeEntry({
+            amount: -amount,
+            source: "سحب من الخزنة",
+            note,
+            date: new Date().toISOString().split("T")[0],
+            added_by: currentTrainer.name,
+          });
+
+          document.getElementById("safeAmount").value = "";
+          document.getElementById("safeSource").value = "";
+          document.getElementById("safeNote").value = "";
+
+          showToast("تم سحب المبلغ من الخزنة ✅", "success");
+          await renderSafe();
+        } catch (error) {
+          console.error("Error taking from safe:", error);
+          showToast("حدث خطأ في سحب المبلغ", "error");
+        }
+      }
+
+      async function renderSafe() {
+        const safe = await getSafe();
+        const total = safe.reduce((s, i) => s + i.amount, 0);
+        const el = document.getElementById("safeLog");
+        const totalEl = document.getElementById("safeTotal");
+
+        if (totalEl)
+          totalEl.innerHTML = `${total.toLocaleString()} <span>جنيه</span>`;
+        totalEl.style.color = `${total >= 0 ? "#2ecc71" : "red"}`;
+        if (!el) return;
+
+        if (safe.length === 0) {
+          el.innerHTML =
+            '<div class="empty-state"><div class="empty-icon">🔐</div><p>الخزنة فارغة</p></div>';
+          return;
+        }
+
+        el.innerHTML = safe
+          .map(
+            (s) => `
+                      <div class="trans-item">
+                        <div class="trans-info">
+                          <div class="trans-name">${s.source} ${s.note ? "| " + s.note : ""}</div>
+                          <div class="trans-date">${s.date} | بواسطة: ${s.added_by || "-"}</div>
+                        </div>
+                        <div class="trans-amount" style="color: ${s.amount > 0 ? "#2ecc71" : "red"}">${s.amount > 0 ? "+" : ""}${s.amount} ج</div>
+                      </div>
+                    `,
+          )
+          .join("");
+      }
+
+      // ============================
+      // SAFE - CLEAR SAFE
+      // ============================
+      async function clearSafe() {
+        // تأكيد قبل التفريغ
+        const confirmed = confirm(
+          "⚠️ تحذير: هل أنت متأكد من تفريغ الخزنة بالكامل؟\nهذا الإجراء لا يمكن التراجع عنه!",
+        );
+
+        if (!confirmed) return;
+
+        try {
+          // حذف جميع سجلات الخزنة الخاصة بالمدرب الحالي
+          await db.safe.where("trainer_id").equals(currentTrainer.id).delete();
+
+          showToast("✅ تم تفريغ الخزنة بنجاح", "success");
+          await renderSafe(); // تحديث واجهة الخزنة
+        } catch (error) {
+          console.error("Error clearing safe:", error);
+          showToast("❌ حدث خطأ في تفريغ الخزنة", "error");
+        }
+      }
+
+      // ============================
+      // ATTENDANCE COUNT HELPERS
+      // ============================
+      async function getAttendanceCountForMember(memberId) {
+        const attendance = await getAttendance();
+        return attendance.filter(
+          (a) => a.member_id === memberId && a.status === "present",
+        ).length;
+      }
+
+      function getRemainingSessions(member) {
+        // استخراج عدد الحصص من نوع الاشتراك
+        const subscriptionKey = member.subscription;
+        let totalSessions = 0;
+
+        // تحديد عدد الحصص حسب نوع الاشتراك
+        if (subscriptionKey.includes("حصة")) {
+          const match = subscriptionKey.match(/(\d+)/);
+          if (match) {
+            totalSessions = parseInt(match[0]);
+          }
+        } else {
+          // للاشتراكات الزمنية (ربع سنوي، نصف سنوي، سنوي) - لا يوجد حد للحصص
+          return null; // null يعني غير محدود
+        }
+
+        const attendedSessions = member.attended_count || 0;
+        return totalSessions - attendedSessions;
+      }
+
+      function getSessionStatus(member) {
+        const remaining = getRemainingSessions(member);
+
+        if (remaining === null) {
+          return {
+            type: "unlimited",
+            text: "غير محدود",
+            color: "var(--green-light)",
+          };
+        }
+
+        if (remaining <= 0) {
+          return {
+            type: "expired",
+            text: "انتهت الحصص",
+            color: "var(--red-light)",
+          };
+        } else if (remaining <= 3) {
+          return {
+            type: "near",
+            text: `${remaining} حصص متبقية`,
+            color: "#f39c12",
+          };
+        } else {
+          return {
+            type: "active",
+            text: `${remaining} حصة متبقية`,
+            color: "var(--green-light)",
+          };
+        }
+      }
+
+      // ============================
+      // HELPERS
+      // ============================
+      function getDaysLeft(m) {
+        if (!m.end_date) return 0;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const end = new Date(m.end_date);
+        end.setHours(0, 0, 0, 0);
+        return Math.ceil((end - today) / (1000 * 60 * 60 * 24));
+      }
+
+      function addDays(dateStr, days) {
+        const d = new Date(dateStr);
+        d.setDate(d.getDate() + days);
+        return d.toISOString().split("T")[0];
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).style.display = "none";
+      }
+
+      function showToast(msg, type = "success") {
+        const container = document.getElementById("toastContainer");
+        const toast = document.createElement("div");
+        toast.className = `toast toast-${type}`;
+        toast.innerHTML = `${type === "success" ? "✅" : type === "error" ? "❌" : "⚠️"} ${msg}`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = "0";
+          toast.style.transition = "opacity 0.3s";
+          setTimeout(() => toast.remove(), 300);
+        }, 3000);
+      }
+
+      // ============================
+      // تصدير جميع الدوال للـ window
+      // ============================
+      window.selectGender = selectGender;
+      window.doLogin = doLogin;
+      window.doLogout = doLogout;
+      window.initApp = initApp;
+      window.refreshAll = refreshAll;
+      window.showPage = showPage;
+      window.showSection = showSection;
+      window.renderHome = renderHome;
+      window.populateProgramOptions = populateProgramOptions;
+      window.populateProgramsPreview = populateProgramsPreview;
+      window.onProgramChange = onProgramChange;
+      window.onSubChange = onSubChange;
+      window.getProgDisplayName = getProgDisplayName;
+      window.addMember = addMember;
+      window.clearAddForm = clearAddForm;
+      window.renderMembersTable = renderMembersTable;
+      window.filterMembers = filterMembers;
+      window.openMemberModal = openMemberModal;
+      window.openEditModal = openEditModal;
+      window.onEditProgChange = onEditProgChange;
+      window.saveEdit = saveEdit;
+      window.openDeleteModal = openDeleteModal;
+      window.confirmDelete = confirmDelete;
+      window.openUpgradeModal = openUpgradeModal;
+      window.onUpgradeProgChange = onUpgradeProgChange;
+      window.saveUpgrade = saveUpgrade;
+      window.populateMemberSelects = populateMemberSelects;
+      window.findMemberByName = findMemberByName;
+      window.registerAttendance = registerAttendance;
+      window.renderAttendanceLog = renderAttendanceLog;
+      window.addTransaction = addTransaction;
+      window.renderTransactions = renderTransactions;
+      window.addToSafe = addToSafe;
+      window.takeFromSafe = takeFromSafe;
+      window.renderSafe = renderSafe;
+      window.getDaysLeft = getDaysLeft;
+      window.addDays = addDays;
+      window.closeModal = closeModal;
+      window.showToast = showToast;
+      window.exportAllData = exportAllData;
+      window.importAllData = importAllData;
+      window.getRemainingSessions = getRemainingSessions;
+      window.getSessionStatus = getSessionStatus;
+      window.getAttendanceCountForMember = getAttendanceCountForMember;
+
+      // ============================
+      // EVENT LISTENERS
+      // ============================
+      ["memberModal", "editModal", "deleteModal", "upgradeModal"].forEach(
+        (id) => {
+          const modal = document.getElementById(id);
+          if (modal) {
+            modal.addEventListener("click", function (e) {
+              if (e.target === this) closeModal(id);
+            });
+          }
+        },
+      );
+
+      const attendDateEl = document.getElementById("attendDate");
+      if (attendDateEl) {
+        attendDateEl.addEventListener("change", renderAttendanceLog);
+      }
+    </script>
+  </body>
+</html>
